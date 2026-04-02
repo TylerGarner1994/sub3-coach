@@ -1,0 +1,1142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sub3 Coach">
+<meta name="theme-color" content="#0a0a0a">
+<title>Sub-3 Marathon Coach</title>
+<link rel="manifest" href="/manifest.json">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap');
+  
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  
+  :root {
+    --bg: #0a0a0a; --card: #111; --border: #1e1e1e; --green: #00ff88;
+    --green-dim: #00ff8830; --red: #ff4444; --orange: #ff9500; --blue: #4488ff;
+    --text: #e0e0e0; --text-dim: #888; --text-faint: #555;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  
+  body {
+    background: var(--bg); color: var(--text); font-family: 'Inter', -apple-system, sans-serif;
+    min-height: 100vh; min-height: 100dvh; overflow-x: hidden;
+    padding-top: var(--safe-top); padding-bottom: calc(70px + var(--safe-bottom));
+  }
+  
+  .mono { font-family: 'JetBrains Mono', monospace; }
+  
+  /* Header */
+  .header {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(10,10,10,0.92); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border); padding: 16px 20px;
+  }
+  .header-row { display: flex; justify-content: space-between; align-items: center; }
+  .header h1 { font-family: 'JetBrains Mono', monospace; font-size: 16px; font-weight: 700; color: var(--green); letter-spacing: 2px; }
+  .header-sub { font-size: 10px; color: var(--text-faint); letter-spacing: 1px; margin-top: 2px; font-family: 'JetBrains Mono', monospace; }
+  .stat-box { text-align: center; }
+  .stat-val { font-family: 'JetBrains Mono', monospace; font-size: 20px; font-weight: 700; }
+  .stat-label { font-size: 8px; color: var(--text-faint); letter-spacing: 1.5px; margin-top: 1px; font-family: 'JetBrains Mono', monospace; }
+  .stats-row { display: flex; gap: 16px; align-items: center; }
+  .stat-divider { width: 1px; height: 28px; background: var(--border); }
+  
+  /* Bottom Nav */
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 100;
+    background: rgba(10,10,10,0.95); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    border-top: 1px solid var(--border);
+    display: flex; padding-bottom: var(--safe-bottom);
+  }
+  .nav-btn {
+    flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px;
+    padding: 10px 4px 8px; background: none; border: none; color: var(--text-faint);
+    font-size: 9px; font-weight: 600; letter-spacing: 1px; cursor: pointer;
+    font-family: 'JetBrains Mono', monospace; transition: color 0.2s;
+  }
+  .nav-btn.active { color: var(--green); }
+  .nav-btn svg { width: 22px; height: 22px; }
+  
+  /* Content */
+  .content { padding: 16px; max-width: 500px; margin: 0 auto; }
+  .page { display: none; }
+  .page.active { display: block; }
+  
+  /* Cards */
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 16px; margin-bottom: 12px;
+  }
+  .card-title {
+    font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 600;
+    color: var(--green); letter-spacing: 1px; margin-bottom: 12px;
+  }
+  
+  /* Today's Session Card */
+  .session-hero {
+    background: linear-gradient(135deg, #0d1a0d 0%, #111 100%);
+    border: 1px solid var(--green-dim); border-radius: 12px; padding: 20px; margin-bottom: 12px;
+  }
+  .session-type-badge {
+    display: inline-block; padding: 4px 10px; border-radius: 20px;
+    font-size: 10px; font-weight: 700; letter-spacing: 1.5px;
+    font-family: 'JetBrains Mono', monospace; margin-bottom: 10px;
+  }
+  .badge-run { background: #00ff8820; color: var(--green); border: 1px solid #00ff8840; }
+  .badge-gym { background: #4488ff20; color: var(--blue); border: 1px solid #4488ff40; }
+  .badge-rest { background: #ff950020; color: var(--orange); border: 1px solid #ff950040; }
+  .badge-race { background: #ff444420; color: var(--red); border: 1px solid #ff444440; }
+  .session-title { font-size: 18px; font-weight: 700; margin-bottom: 6px; }
+  .session-summary { font-size: 14px; color: var(--text-dim); line-height: 1.5; }
+  .session-details {
+    margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border);
+    font-size: 13px; color: #bbb; line-height: 1.7; white-space: pre-wrap;
+  }
+  
+  /* Forms */
+  .form-label {
+    display: block; font-family: 'JetBrains Mono', monospace; font-size: 9px;
+    font-weight: 600; color: var(--text-dim); letter-spacing: 1.5px; margin-bottom: 5px;
+  }
+  .form-input, .form-select, .form-textarea {
+    width: 100%; padding: 12px; background: var(--bg); border: 1px solid #2a2a2a;
+    border-radius: 8px; color: var(--text); font-size: 15px; font-family: inherit;
+    outline: none; -webkit-appearance: none; appearance: none; transition: border-color 0.2s;
+  }
+  .form-input:focus, .form-select:focus, .form-textarea:focus { border-color: var(--green); }
+  .form-select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 36px; }
+  .form-textarea { min-height: 70px; resize: vertical; line-height: 1.5; }
+  .form-row { display: grid; gap: 12px; margin-bottom: 12px; }
+  .form-row-2 { grid-template-columns: 1fr 1fr; }
+  .form-row-3 { grid-template-columns: 1fr 1fr 1fr; }
+  .form-group { margin-bottom: 12px; }
+  
+  /* Pill buttons */
+  .pills { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pill {
+    padding: 6px 12px; border-radius: 20px; border: 1px solid #2a2a2a;
+    background: transparent; color: var(--text-faint); font-size: 12px; font-weight: 500;
+    cursor: pointer; font-family: inherit; transition: all 0.2s;
+  }
+  .pill.active-green { border-color: var(--green); background: #00ff8815; color: var(--green); }
+  .pill.active-yellow { border-color: var(--orange); background: #ff950015; color: var(--orange); }
+  .pill.active-red { border-color: var(--red); background: #ff444415; color: var(--red); }
+  
+  /* Primary button */
+  .btn-primary {
+    width: 100%; padding: 16px; background: var(--green); color: var(--bg);
+    border: none; border-radius: 10px; font-size: 14px; font-weight: 700;
+    font-family: 'JetBrains Mono', monospace; letter-spacing: 2px; cursor: pointer;
+    transition: opacity 0.2s; margin-top: 8px;
+  }
+  .btn-primary:disabled { background: #2a2a2a; color: var(--text-faint); cursor: not-allowed; }
+  .btn-primary:active:not(:disabled) { opacity: 0.8; transform: scale(0.98); }
+  
+  /* Coach Chat */
+  .chat-area { max-height: 50vh; overflow-y: auto; padding: 12px 0; }
+  .chat-msg {
+    padding: 14px; border-radius: 12px; margin-bottom: 10px; font-size: 14px; line-height: 1.65;
+    white-space: pre-wrap;
+  }
+  .chat-coach { background: #0d1a0d; border-left: 3px solid var(--green); }
+  .chat-user { background: #12121e; border-left: 3px solid var(--blue); }
+  .chat-label {
+    font-family: 'JetBrains Mono', monospace; font-size: 9px; font-weight: 700;
+    letter-spacing: 1.5px; margin-bottom: 6px;
+  }
+  .chat-input-row { display: flex; gap: 8px; padding-top: 12px; border-top: 1px solid var(--border); }
+  .chat-input-row input { flex: 1; }
+  .btn-send {
+    padding: 12px 18px; background: var(--green); color: var(--bg); border: none;
+    border-radius: 8px; font-weight: 700; font-size: 12px; cursor: pointer;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  
+  /* Meal card */
+  .meal-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+    padding: 14px; margin-bottom: 8px; border-left: 3px solid var(--green-dim);
+  }
+  .meal-time { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--green); letter-spacing: 0.5px; }
+  .meal-name { font-size: 15px; font-weight: 600; margin: 3px 0 8px; }
+  .meal-item { font-size: 13px; color: #aaa; line-height: 1.7; padding-left: 14px; position: relative; }
+  .meal-item::before { content: '·'; position: absolute; left: 2px; color: var(--green-dim); font-weight: 700; }
+  
+  /* Macro bar */
+  .macro-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 14px; }
+  .macro-box { background: var(--bg); border-radius: 8px; padding: 8px; text-align: center; }
+  .macro-val { font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; color: var(--green); }
+  .macro-label { font-size: 8px; color: var(--text-faint); letter-spacing: 1px; margin-top: 1px; font-family: 'JetBrains Mono', monospace; }
+  
+  /* Meal type tabs */
+  .meal-tabs { display: flex; gap: 6px; margin-bottom: 14px; overflow-x: auto; padding-bottom: 4px; }
+  .meal-tab {
+    padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border);
+    background: transparent; color: var(--text-faint); font-size: 11px; font-weight: 600;
+    cursor: pointer; font-family: 'JetBrains Mono', monospace; white-space: nowrap;
+    letter-spacing: 0.5px; transition: all 0.2s;
+  }
+  .meal-tab.active { border-color: var(--green); background: #00ff8810; color: var(--green); }
+  
+  /* History entry */
+  .history-entry {
+    background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+    padding: 12px 14px; margin-bottom: 6px;
+  }
+  .history-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+  .history-type { font-size: 13px; font-weight: 600; }
+  .history-date { font-size: 10px; color: var(--text-faint); font-family: 'JetBrains Mono', monospace; }
+  .history-stats { font-size: 12px; color: var(--text-dim); }
+  .history-notes { font-size: 12px; color: var(--text-faint); margin-top: 4px; font-style: italic; }
+  
+  /* RPE slider */
+  .rpe-row { display: flex; align-items: center; gap: 10px; }
+  .rpe-slider { flex: 1; accent-color: var(--green); height: 6px; }
+  .rpe-val { font-family: 'JetBrains Mono', monospace; font-size: 18px; font-weight: 700; color: var(--green); min-width: 28px; text-align: center; }
+  
+  /* Expand toggle */
+  .expand-btn {
+    background: none; border: none; color: var(--green); font-size: 12px;
+    cursor: pointer; padding: 8px 0; font-family: inherit; font-weight: 500;
+    display: flex; align-items: center; gap: 4px;
+  }
+  
+  /* Loading */
+  .loading-dots::after {
+    content: ''; animation: dots 1.5s infinite;
+  }
+  @keyframes dots {
+    0%, 20% { content: '.'; }
+    40% { content: '..'; }
+    60%, 100% { content: '...'; }
+  }
+  
+  /* Empty state */
+  .empty { text-align: center; padding: 50px 20px; color: var(--text-faint); }
+  .empty-icon { font-size: 40px; margin-bottom: 12px; }
+  
+  /* Totals */
+  .total-bar {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 12px; font-family: 'JetBrains Mono', monospace; font-size: 11px;
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #333; border-radius: 2px; }
+  
+  select option { background: #1a1a1a; color: var(--text); }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-row">
+    <div>
+      <h1>SUB-3 COACH</h1>
+      <div class="header-sub">SYDNEY MARATHON · 30 AUG 2026</div>
+    </div>
+    <div class="stats-row">
+      <div class="stat-box">
+        <div class="stat-val" style="color:var(--green)" id="weekNum">W1</div>
+        <div class="stat-label">WEEK</div>
+      </div>
+      <div class="stat-divider"></div>
+      <div class="stat-box">
+        <div class="stat-val" style="color:var(--red)" id="daysLeft">151</div>
+        <div class="stat-label">DAYS</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PAGES -->
+<div class="content">
+  
+  <!-- TODAY PAGE -->
+  <div class="page active" id="page-today">
+    <div id="todaySession"></div>
+  </div>
+  
+  <!-- LOG PAGE -->
+  <div class="page" id="page-log">
+    <div class="card">
+      <div class="card-title">LOG SESSION</div>
+      
+      <div class="form-row form-row-2">
+        <div>
+          <label class="form-label">WEEK</label>
+          <input type="number" class="form-input" id="logWeek" min="1" max="22" placeholder="1">
+        </div>
+        <div>
+          <label class="form-label">DAY</label>
+          <select class="form-select" id="logDay">
+            <option value="">Select</option>
+            <option>Mon</option><option>Tue</option><option>Wed</option>
+            <option>Thu</option><option>Fri</option><option>Sat</option><option>Sun</option>
+          </select>
+        </div>
+      </div>
+      
+      <div class="form-group">
+        <label class="form-label">SESSION TYPE</label>
+        <select class="form-select" id="logType">
+          <option value="easy_run">Easy Run</option>
+          <option value="long_run">Long Run</option>
+          <option value="tempo">Tempo Run</option>
+          <option value="intervals">Intervals</option>
+          <option value="marathon_pace">Marathon Pace</option>
+          <option value="recovery_run">Recovery Run</option>
+          <option value="gym_lower">Gym — Lower Body</option>
+          <option value="gym_upper">Gym — Upper Body</option>
+          <option value="gym_full">Gym — Full Body</option>
+          <option value="rest">Rest Day</option>
+        </select>
+      </div>
+      
+      <div class="form-row form-row-3">
+        <div>
+          <label class="form-label">DISTANCE (km)</label>
+          <input type="number" class="form-input" id="logDist" step="0.1" placeholder="0.0">
+        </div>
+        <div>
+          <label class="form-label">DURATION</label>
+          <input type="text" class="form-input" id="logDur" placeholder="32:00">
+        </div>
+        <div>
+          <label class="form-label">AVG PACE</label>
+          <input type="text" class="form-input" id="logPace" placeholder="5:30">
+        </div>
+      </div>
+      
+      <div class="form-group">
+        <label class="form-label">EFFORT (RPE)</label>
+        <div class="rpe-row">
+          <input type="range" class="rpe-slider" id="logRpe" min="1" max="10" value="5">
+          <div class="rpe-val" id="rpeDisplay">5</div>
+        </div>
+      </div>
+      
+      <div class="form-group">
+        <label class="form-label">HOW DO YOU FEEL?</label>
+        <div class="pills" id="feelingPills">
+          <button class="pill" data-val="great" onclick="setFeeling('great')">Great</button>
+          <button class="pill active-green" data-val="good" onclick="setFeeling('good')">Good</button>
+          <button class="pill" data-val="flat" onclick="setFeeling('flat')">Flat</button>
+          <button class="pill" data-val="tired" onclick="setFeeling('tired')">Tired</button>
+          <button class="pill" data-val="terrible" onclick="setFeeling('terrible')">Terrible</button>
+        </div>
+      </div>
+      
+      <div class="form-group">
+        <label class="form-label">SORENESS</label>
+        <div class="pills" id="sorenessPills">
+          <button class="pill active-green" data-val="none" onclick="setSoreness('none')">None</button>
+          <button class="pill" data-val="mild" onclick="setSoreness('mild')">Mild</button>
+          <button class="pill" data-val="moderate" onclick="setSoreness('moderate')">Moderate</button>
+          <button class="pill" data-val="pain" onclick="setSoreness('pain')">Pain ⚠️</button>
+        </div>
+      </div>
+      
+      <div class="form-group">
+        <label class="form-label">NOTES</label>
+        <textarea class="form-textarea" id="logNotes" placeholder="How did it go? Anything to flag?"></textarea>
+      </div>
+      
+      <button class="btn-primary" id="submitBtn" onclick="submitSession()">LOG SESSION → GET FEEDBACK</button>
+    </div>
+    
+    <!-- Coach feedback area -->
+    <div class="card" id="coachCard" style="display:none">
+      <div class="card-title">COACH FEEDBACK</div>
+      <div class="chat-area" id="chatArea"></div>
+      <div class="chat-input-row">
+        <input type="text" class="form-input" id="followUpInput" placeholder="Ask coach a question..." 
+               onkeydown="if(event.key==='Enter')sendFollowUp()">
+        <button class="btn-send" onclick="sendFollowUp()">SEND</button>
+      </div>
+    </div>
+  </div>
+  
+  <!-- MEALS PAGE -->
+  <div class="page" id="page-meals">
+    <div class="meal-tabs" id="mealTabs"></div>
+    <div id="mealContent"></div>
+  </div>
+  
+  <!-- HISTORY PAGE -->
+  <div class="page" id="page-history">
+    <div id="historyContent"></div>
+  </div>
+  
+  <!-- SETTINGS PAGE -->
+  <div class="page" id="page-settings">
+    <div class="card">
+      <div class="card-title">GEMINI API KEY</div>
+      <p style="font-size:13px; color:var(--text-dim); line-height:1.6; margin-bottom:14px;">
+        The AI coaching feedback uses Google's Gemini Flash model. You need an API key to get personalised feedback when you log sessions.
+      </p>
+      <div class="form-group">
+        <label class="form-label">API KEY</label>
+        <input type="password" class="form-input" id="apiKeyInput" placeholder="AIzaSy...">
+      </div>
+      <button class="btn-primary" onclick="saveApiKey()">SAVE KEY</button>
+      <div id="keyStatus" style="margin-top:12px; font-size:12px; text-align:center;"></div>
+      
+      <div style="margin-top:20px; padding-top:16px; border-top:1px solid var(--border);">
+        <p style="font-size:12px; color:var(--text-faint); line-height:1.6;">
+          <strong style="color:var(--text-dim);">How to get a key:</strong><br>
+          1. Go to <span style="color:var(--green)">aistudio.google.com/apikey</span><br>
+          2. Click "Create API Key"<br>
+          3. Copy and paste it above<br><br>
+          Gemini Flash is essentially free for this usage — you'll never hit the limits with daily coaching queries. Your key is stored locally on this device only.
+        </p>
+      </div>
+    </div>
+    
+    <div class="card">
+      <div class="card-title">ABOUT</div>
+      <p style="font-size:13px; color:var(--text-dim); line-height:1.6;">
+        Sub-3 Marathon Coach — 22-week periodised training plan for the TCS Sydney Marathon, 30 August 2026. Based on Pfitzinger, Daniels, and Hanson methodologies.
+      </p>
+      <p style="font-size:12px; color:var(--text-faint); margin-top:8px; line-height:1.5;">
+        Target: 2:58-2:59 (4:15/km)<br>
+        Model: Gemini 2.0 Flash<br>
+        Data: Stored locally on your device
+      </p>
+    </div>
+  </div>
+  
+</div>
+
+<!-- BOTTOM NAV -->
+<div class="bottom-nav">
+  <button class="nav-btn active" data-page="today" onclick="switchPage('today')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+    TODAY
+  </button>
+  <button class="nav-btn" data-page="log" onclick="switchPage('log')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+    LOG
+  </button>
+  <button class="nav-btn" data-page="meals" onclick="switchPage('meals')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>
+    MEALS
+  </button>
+  <button class="nav-btn" data-page="history" onclick="switchPage('history')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+    HISTORY
+  </button>
+  <button class="nav-btn" data-page="settings" onclick="switchPage('settings')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    SETTINGS
+  </button>
+</div>
+
+<script>
+// ============================================================================
+// STATE
+// ============================================================================
+let currentFeeling = 'good';
+let currentSoreness = 'none';
+let chatMessages = [];
+let trainingHistory = JSON.parse(localStorage.getItem('sub3_history') || '[]');
+
+const START = new Date(2026, 2, 30);
+const RACE = new Date(2026, 7, 30);
+
+// ============================================================================
+// FULL 22-WEEK TRAINING PLAN DATA (condensed)
+// ============================================================================
+const PLAN = buildFullPlan();
+
+function buildFullPlan() {
+  const P = { rec:"6:00-6:30/km", easy:"5:30-6:00/km", lr:"5:15-5:30/km", mp:"4:15/km", tempo:"4:00-4:10/km", int:"3:45-3:55/km", str:"3:30-3:40/km" };
+  const weeks = [];
+  
+  // Helper
+  function d(type, title, summary, details) { return {type, title, summary, details}; }
+  
+  // W1
+  weeks.push([
+    d("gym","GYM: Foundation Full Body","Full-body foundation strength. Building the chassis.",`Warm-up: 10 min bike/row\n\nCircuit (3 rounds):\n• Goblet Squats — 12 reps\n• Push-ups — 12 reps\n• DB Romanian Deadlift — 10 reps\n• Plank — 45 sec\n• Band Pull-Aparts — 15 reps\n\nAccessories:\n• Single-leg Glute Bridge 3x12 each\n• Dead Bugs 3x10 each\n• Calf Raises 3x15\n\nCool-down: stretch + foam roll`),
+    d("run","RUN: Easy 3km",`Easy 3km @ ${P.easy}. No ego. Conversational pace.`,`Warm-up: 5 min walk\nRun: 3km @ ${P.easy}\nCool-down: 5 min walk + stretch\n\nIf you can't hold a conversation, slow down. Walk breaks are fine. Ego stays home for the first 4 weeks.`),
+    d("gym","GYM: Upper Body + Core","Upper body + core stability.",`Warm-up: 10 min row\n\nMain:\n• Bench Press 3x10\n• Bent-over Row 3x10\n• Overhead Press 3x8\n\nCore (3 rounds):\n• Pallof Press 12 each side\n• Ab Wheel Rollout 10\n• Side Plank w/ Rotation 8 each\n• Bird Dogs 10 each\n\nCool-down: stretch`),
+    d("run","RUN: Easy 3km",`Easy 3km @ ${P.easy}. Same as Tuesday. Build the habit.`,`Run: 3km @ ${P.easy}\nFocus: relaxed form, shoulders down, mid-foot landing, 170+ cadence`),
+    d("rest","REST DAY","Full rest. Walk, foam roll, sleep 8+ hours.","Active recovery: 20-30 min walk, foam rolling 15 min, epsom salt bath optional. Sleep 8+ hrs."),
+    d("run","RUN: Easy 4km",`Easy 4km @ ${P.easy}.`,`Run: 4km @ ${P.easy}`),
+    d("long_run","LONG RUN: 5km",`Long run 5km @ ${P.lr}. First long run.`,`Run: 5km @ ${P.lr}\nThis is your Sunday long run ritual. It grows from 5km to 35km. Start controlled and patient.`),
+  ]);
+  
+  // W2
+  weeks.push([
+    d("gym","GYM: Foundation Lower Body","Lower body + core. Squats, lunges, hamstrings.",`Warm-up: 10 min bike\n\nMain:\n• Back Squat 4x8\n• Walking Lunges 3x10 each\n• Romanian Deadlift 3x10\n\nAccessories:\n• Single-leg Calf Raises 3x12\n• Copenhagen Plank 3x20s each\n• Banded Clamshells 3x15 each`),
+    d("run","RUN: Easy 4km",`Easy 4km @ ${P.easy}.`,`Run: 4km @ ${P.easy}\nFocus on breathing rhythm: 3 steps inhale, 3 steps exhale.`),
+    d("gym","GYM: Full Body","Full body strength.",`Same as W1 Monday foundation circuit. Increase weights slightly where form is solid.`),
+    d("run","RUN: Easy 5km",`Easy 5km @ ${P.easy}.`,`Run: 5km @ ${P.easy}\nSettling into rhythm. Note any tightness or soreness.`),
+    d("rest","REST DAY","Full rest. Foam roll calves, quads, IT band.","Rest. Foam roll 15 min. Light walk if restless. Sleep 8+ hrs."),
+    d("run","RUN: 5km + Strides",`Easy 5km + 4x100m strides @ ${P.str}.`,`Run: 5km @ ${P.easy}\nStrides: 4x100m @ ${P.str} (walk back recovery)\nStrides = controlled accelerations, not sprints. Smooth and fast.`),
+    d("long_run","LONG RUN: 8km",`Long run 8km @ ${P.lr}.`,`Run: 8km @ ${P.lr}\n60% jump in distance. DO NOT go faster. Slow is fast right now.`),
+  ]);
+  
+  // W3
+  weeks.push([
+    d("gym","GYM: Lower Body + Core","Lower body. Increasing weights slightly.",`Back Squat 4x8, Walking Lunges 3x10, RDL 3x10\nSingle-leg Calf Raises 3x12, Core circuit`),
+    d("run","RUN: 5km + Strides",`Easy 5km + 4x100m strides.`,`Run: 5km @ ${P.easy}\nStrides: 4x100m`),
+    d("gym","GYM: Upper Body + Core","Upper body + core.",`Bench 3x10, Row 3x10, OHP 3x8\nCore circuit 3 rounds`),
+    d("run","RUN: Easy 6km",`Easy 6km @ ${P.easy}.`,`Run: 6km @ ${P.easy}`),
+    d("rest","REST DAY","Rest. Consider a sports massage.","Rest, foam roll, 20 min walk if needed."),
+    d("run","RUN: 5km + 6 Strides",`Easy 5km + 6x100m strides.`,`Run: 5km @ ${P.easy}\nStrides: 6x100m`),
+    d("long_run","LONG RUN: 10km",`Long run 10km @ ${P.lr}. Double digits!`,`Run: 10km @ ${P.lr}\nFirst 10km! Carry water if warm.`),
+  ]);
+  
+  // W4 - Recovery
+  weeks.push([
+    d("gym","GYM: Light Recovery","Reduced volume. 2 sets instead of 3-4.",`Squat 2x6, Single-leg RDL 2x8, Push-ups 2x12, Row 2x10\nPlank 2x45s, Glute Bridge 2x15`),
+    d("run","RUN: Easy 4km",`Recovery week. Easy 4km.`,`Run: 4km @ ${P.easy}\nRecovery week. Volume drops ~25%. Body adapts during rest.`),
+    d("gym","GYM: Light Recovery","Light gym.",`Same as Monday. Light. Keep moving.`),
+    d("run","RUN: 4km + Strides",`Easy 4km + 4x100m strides.`,`Run: 4km + 4 strides.`),
+    d("rest","REST DAY","Get a massage if possible.","Full rest. Reflect on first 4 weeks."),
+    d("run","RUN: Easy 4km",`Easy 4km.`,`Run: 4km @ ${P.easy}`),
+    d("long_run","LONG RUN: 8km",`Recovery long run 8km.`,`Run: 8km @ ${P.lr}\nShorter than last week. Intentional. Phase 2 starts Monday.`),
+  ]);
+  
+  // W5
+  weeks.push([
+    d("gym","GYM: Runner-Specific Lower",`Heavier squats, single-leg work, plyometrics.`,`Back Squat 4x6, Bulgarian Split Squat 3x8 each, Trap Bar DL 3x6\nSingle-leg RDL 3x8, Step-ups 3x10, Eccentric Calf Raises 3x12`),
+    d("run","RUN: 6km + Strides",`Easy 6km + 6x100m strides.`,`Run: 6km @ ${P.easy}\nStrides: 6x100m. Phase 2 begins.`),
+    d("gym","GYM + 4km Run",`Double day — gym AM, easy 4km PM.`,`AM: Upper body + core\nPM: 4km @ ${P.easy}`),
+    d("run","RUN: Tempo — 8km",`8km with 2km @ tempo (${P.tempo}). First quality session!`,`Warm-up: 2km easy\n2km easy → 2km @ ${P.tempo} → 2km easy\nCool-down: walk + stretch\n\nTempo = "comfortably uncomfortable". Short sentences OK. Don't exceed prescribed pace.`),
+    d("rest","REST DAY","Rest after first tempo.",`Foam roll, eat well, sleep 8+ hrs.`),
+    d("run","RUN: Easy 6km",`Easy 6km. Legs may be heavy from tempo.`,`Run: 6km @ ${P.easy}`),
+    d("long_run","LONG RUN: 14km",`Long run 14km @ ${P.lr}. Biggest yet.`,`Run: 14km @ ${P.lr}\nBring water. ~75-80 min. Start conservative. Small sips every 15-20 min.`),
+  ]);
+  
+  // W6
+  weeks.push([
+    d("gym","GYM: Runner Strength","Lower body + single-leg stability.",`Squat 4x6, Bulgarian Split 3x8, RDL 3x8\nMonster Walks, Calf Raises, Core circuit`),
+    d("run","RUN: Easy 7km",`Easy 7km @ ${P.easy}.`,`Run: 7km @ ${P.easy}`),
+    d("gym","GYM + 4km Run",`Double — upper gym AM, 4km PM.`,`AM: Upper + core\nPM: 4km @ ${P.easy}`),
+    d("run","RUN: Tempo — 9km (3km tempo)",`9km with 3km @ ${P.tempo}.`,`2km easy → 3km @ ${P.tempo} → 2km easy\nExtending tempo by 1km. Same effort, longer duration.`),
+    d("rest","REST DAY","Rest and refuel.","Rest."),
+    d("run","RUN: 7km + Strides",`Easy 7km + 6x100m strides.`,`Run: 7km + 6 strides.`),
+    d("long_run","LONG RUN: 16km",`Long run 16km @ ${P.lr}.`,`Run: 16km @ ${P.lr}\n~85-90 min. Try a gel at 60 min — train your gut for race day.`),
+  ]);
+  
+  // W7
+  weeks.push([
+    d("gym","GYM: Strength + Plyo","Plyometrics introduced. Box jumps, bounding.",`Box Jumps 3x5, Bounding 3x6 each, Single-leg Hops 3x6\nFront Squat 3x6, Leg Press 3x8, Nordic Curls 3x5`),
+    d("run","RUN: Easy 8km",`Easy 8km @ ${P.easy}.`,`Run: 8km @ ${P.easy}`),
+    d("gym","GYM + 5km Run","Gym AM, 5km PM.",`AM: Upper + core\nPM: 5km @ ${P.easy}`),
+    d("run","RUN: Tempo — 10km (4km tempo)",`10km with 4km @ ${P.tempo}.`,`2km easy → 4km @ ${P.tempo} → 2km easy\n4km continuous tempo. Trust the process.`),
+    d("rest","REST DAY","Rest.",`Rest. Foam roll, sleep.`),
+    d("run","RUN: 7km + Strides",`Easy 7km + 6 strides.`,`Run: 7km + 6x100m strides.`),
+    d("long_run","LONG RUN: 18km",`Long run 18km @ ${P.lr}. 100+ min on feet.`,`Run: 18km @ ${P.lr}\n100+ min. Water + 1-2 gels. Gel at 45min, second at 80min.\nMental: break into 3x6km blocks.`),
+  ]);
+  
+  // W8 - Recovery
+  weeks.push([
+    d("gym","GYM: Recovery","Reduced volume.",`Maintenance: 2 sets each — Squat, RDL, Push-up, Row, Plank`),
+    d("run","RUN: Easy 6km",`Easy 6km. Recovery week.`,`Run: 6km easy.`),
+    d("gym","GYM: Light","Light session.",`Maintenance gym.`),
+    d("run","RUN: 6km + Strides",`Easy 6km + 4 strides.`,`Run: 6km + 4x100m strides.`),
+    d("rest","REST DAY","Recharge for Phase 3.","Full rest. Phase 3 starts Monday — intervals and MP work."),
+    d("run","RUN: Easy 5km",`Easy 5km.`,`Run: 5km easy.`),
+    d("long_run","LONG RUN: 13km",`Recovery long run 13km.`,`Run: 13km @ ${P.lr}`),
+  ]);
+  
+  // W9
+  weeks.push([
+    d("gym","GYM: Strength + Plyo","Heavy lower + plyo. Power phase.",`Box Jumps 3x5, Front Squat 3x6, Split Squat 3x8, Nordic Curls\nCore: Hanging Leg Raises, Pallof Press`),
+    d("run","RUN: INTERVALS — 5x800m",`First intervals! 5x800m @ ${P.int}.`,`Warm-up: 2km + drills + 4x100m strides\n5 x 800m @ ${P.int}\n400m jog recovery between reps\nCool-down: 2km easy\n\nControlled aggression. Each rep same effort.`),
+    d("run","RUN: Recovery 5km",`Recovery 5km @ ${P.rec}. Genuinely slow.`,`Run: 5km @ ${P.rec}\nRecovery from intervals. No ego.`),
+    d("run","RUN: Tempo — 10km (5km tempo)",`10km with 5km @ ${P.tempo}.`,`Warm-up: 2km\n5km @ ${P.tempo}\nCool-down: 3km\n\n5km continuous tempo. Even or negative split.`),
+    d("rest","REST DAY","Two quality sessions this week. Rest.","Rest, foam roll, eat well."),
+    d("run","RUN: 8km + Strides",`Easy 8km + 6 strides.`,`Run: 8km + 6x100m strides.`),
+    d("long_run","LONG RUN: 20km",`20km @ ${P.lr}. Half marathon distance!`,`Run: 20km @ ${P.lr}\nBring hydration vest. Gels at 45, 80, 100 min.\nStart at 5:30/km and HOLD. Do not speed up first half.`),
+  ]);
+  
+  // W10
+  weeks.push([
+    d("gym","GYM: Runner Strength","Gym drops to 1x/week now. Running takes priority.",`Squat 4x6, Split Squat 3x8, Trap Bar DL 3x6\nSingle-leg work + core`),
+    d("run","RUN: INTERVALS — 6x800m",`6x800m @ ${P.int}.`,`Warm-up: 2km + drills\n6 x 800m @ ${P.int}, 400m recovery\nCool-down: 2km\nOne more rep. Same pace. Progressive overload.`),
+    d("run","RUN: Recovery 6km",`Recovery 6km @ ${P.rec}.`,`Run: 6km recovery.`),
+    d("run","RUN: Tempo — 12km (6km tempo)",`12km with 6km @ ${P.tempo}.`,`Warm-up: 2.5km\n6km @ ${P.tempo}\nCool-down: 3.5km\nLongest tempo yet. If you hold 4:05/km for 6km — you're on track.`),
+    d("rest","REST DAY","Rest.","Rest."),
+    d("run","RUN: Easy 8km",`Easy 8km.`,`Run: 8km @ ${P.easy}`),
+    d("long_run","LONG RUN: 22km",`22km @ ${P.lr}. Full race nutrition rehearsal.`,`Run: 22km @ ${P.lr}\n~2hrs. Same breakfast, gels, hydration as race day. Dress rehearsal.`),
+  ]);
+  
+  // W11
+  weeks.push([
+    d("gym","GYM: Runner Strength","Functional maintenance.",`Squat 4x6, Bulgarian Split 3x8, RDL 3x8\nCore + calf work`),
+    d("run","RUN: INTERVALS — 5x1km",`5x1km @ ${P.int}.`,`Warm-up: 2km + drills\n5 x 1km @ ${P.int}, 500m recovery\nCool-down: 2km\nMoving to 1km reps. Even pacing across all 5.`),
+    d("run","RUN: Easy 7km",`Easy 7km.`,`Run: 7km @ ${P.easy}`),
+    d("run","RUN: Marathon Pace — 12km",`12km with 4km @ ${P.mp}. First MP session!`,`Warm-up: 3km easy\n4km @ ${P.mp}\nCool-down: 5km easy\n\nFIRST MARATHON PACE SESSION. 4:15/km. Should feel "moderate" — sustainable but purposeful.`),
+    d("rest","REST DAY","Rest.","Rest."),
+    d("run","RUN: 8km + Strides",`Easy 8km + 6 strides.`,`Run: 8km + strides.`),
+    d("long_run","LONG RUN: 24km",`24km @ ${P.lr}. Mental toughness territory.`,`Run: 24km @ ${P.lr}\n~2h10m. Full nutrition. Hydration vest essential.\nWhen it gets hard at 18km+ — that's where the marathon is won.`),
+  ]);
+  
+  // W12 - Recovery
+  weeks.push([
+    d("gym","GYM: Recovery","Light maintenance.",`2 sets: Squat, RDL, Push-up, Row. Light.`),
+    d("run","RUN: 6km + Strides",`Easy 6km + 4 strides. Recovery week.`,`Run: 6km + 4 strides.`),
+    d("run","RUN: Easy 5km",`Easy 5km.`,`Run: 5km easy.`),
+    d("run","RUN: 7km with 2km @ MP",`7km with 2km @ ${P.mp}. Stay sharp.`,`Warm-up: 2km → 2km @ ${P.mp} → 3km easy\nJust a touch of MP.`),
+    d("rest","REST DAY","Prepare for Phase 4 — marathon specific.","Rest. Phase 4 starts Monday. Champions are made here."),
+    d("run","RUN: Easy 5km",`Easy 5km.`,`Run: 5km easy.`),
+    d("long_run","LONG RUN: 16km",`Recovery long run 16km.`,`Run: 16km @ ${P.lr}\nRecovery. Next 6 weeks are the hardest and most important.`),
+  ]);
+  
+  // W13
+  weeks.push([
+    d("gym","GYM: Maintenance","Gym is maintenance now. Protect the legs.",`2 sets: Squat 2x6, RDL 2x8, Push-ups 2x12, Plank, Glute Bridge`),
+    d("run","RUN: INTERVALS — 6x1km",`6x1km @ ${P.int}.`,`Warm-up: 2km + drills\n6 x 1km @ ${P.int}, 500m recovery\nCool-down: 2km`),
+    d("run","RUN: Easy 8km",`Easy 8km.`,`Run: 8km @ ${P.easy}`),
+    d("run","RUN: Marathon Pace — 14km",`14km with 6km @ ${P.mp}.`,`Warm-up: 3km\n6km @ ${P.mp}\nCool-down: 5km\n6km at race pace. Lock in the rhythm.`),
+    d("rest","REST DAY","Rest.","Rest, foam roll, sleep."),
+    d("run","RUN: Easy 8km",`Easy 8km.`,`Run: 8km easy.`),
+    d("long_run","LONG RUN: 26km (6km @ MP)",`26km — last 6km @ ${P.mp}. THE big one.`,`First 20km @ ${P.lr}\nLast 6km @ ${P.mp}\n\nMP on tired legs = simulates last 10km of marathon. Full race nutrition. If you nail this, you're on track.`),
+  ]);
+  
+  // W14
+  weeks.push([
+    d("gym","GYM: Light","Recovery from 26km.",`Light maintenance. 2 sets only.`),
+    d("run","RUN: Recovery 6km",`Recovery 6km @ ${P.rec}.`,`Run: 6km very easy. Still recovering from Sunday.`),
+    d("run","RUN: Easy 8km",`Easy 8km.`,`Run: 8km @ ${P.easy}`),
+    d("run","RUN: Tempo + MP — 14km",`3km tempo + 3km @ MP.`,`Warm-up: 3km\n3km @ ${P.tempo} → 2km easy → 3km @ ${P.mp}\nCool-down: 3km\nCombo session. MP on fatigued legs.`),
+    d("rest","REST DAY","Rest.","Rest."),
+    d("run","RUN: 8km + Strides",`Easy 8km + 6 strides.`,`Run: 8km + strides.`),
+    d("long_run","LONG RUN: 28km",`28km @ ${P.lr}. Longest run of the programme.`,`Run: 28km @ ${P.lr}\nFull race rehearsal. Same breakfast, gear, gels. ~2h30m.\nYou don't need to run 42km in training. Trust the science.`),
+  ]);
+  
+  // W15
+  weeks.push([
+    d("gym","GYM: Maintenance","Light.",`Maintenance gym.`),
+    d("run","RUN: Recovery 6km",`Recovery 6km.`,`Run: 6km easy.`),
+    d("run","RUN: Easy 8km",`Easy 8km.`,`Run: 8km @ ${P.easy}`),
+    d("run","RUN: INTERVALS — 4x1.5km",`4x1.5km @ ${P.int}.`,`Warm-up: 2km + drills\n4 x 1.5km @ ${P.int}, 600m recovery\nCool-down: 2km\nLonger reps. Race-specific endurance.`),
+    d("rest","REST DAY","Rest.","Rest."),
+    d("run","RUN: Easy 8km",`Easy 8km.`,`Run: 8km easy.`),
+    d("long_run","LONG RUN: 30km (8km @ MP)",`30km — last 8km @ ${P.mp}. PEAK LONG RUN.`,`First 22km @ ${P.lr}\nLast 8km @ ${P.mp}\n\nTHE most important session. Full race gear + nutrition.\n8km at MP on 22km-tired legs. If you do this, you WILL break 3 hours.`),
+  ]);
+  
+  // W16 - Recovery
+  weeks.push([
+    d("rest","REST DAY","Complete rest after 30km peak run.","Full rest. Foam roll, eat well, sleep."),
+    d("run","RUN: Recovery 5km",`Recovery 5km.`,`Run: 5km @ ${P.rec}\nGentle.`),
+    d("gym","GYM: Light","Light maintenance.",`Light gym. 2 sets, easy weight.`),
+    d("run","RUN: 7km with 2km @ MP",`7km with 2km @ ${P.mp}.`,`Warm-up: 2km → 2km @ ${P.mp} → 3km easy`),
+    d("rest","REST DAY","Rest.","Rest."),
+    d("run","RUN: Easy 6km",`Easy 6km.`,`Run: 6km easy.`),
+    d("long_run","LONG RUN: 18km",`Recovery long run 18km.`,`Run: 18km @ ${P.lr}`),
+  ]);
+  
+  // W17
+  weeks.push([
+    d("gym","GYM: Maintenance","Light.",`Maintenance gym.`),
+    d("run","RUN: INTERVALS — 5x1km",`5x1km @ ${P.int}. Sharp and controlled.`,`Warm-up: 2km\n5x1km @ ${P.int}, 500m recovery\nCool-down: 2km\nThese should feel GOOD. You're fit.`),
+    d("run","RUN: Easy 8km",`Easy 8km.`,`Run: 8km @ ${P.easy}`),
+    d("run","RUN: MP Cruise — 16km",`16km with 8km @ ${P.mp}. Race simulation.`,`Warm-up: 4km\n8km @ ${P.mp}\nCool-down: 4km\n8km at 4:15/km. Should feel controlled. If it does — you're ready.`),
+    d("rest","REST DAY","Rest.","Rest."),
+    d("run","RUN: 8km + Strides",`Easy 8km + 6 strides.`,`Run: 8km + strides.`),
+    d("long_run","LONG RUN: 28km (6km @ MP)",`28km — last 6km @ ${P.mp}.`,`First 22km @ ${P.lr}, last 6km @ ${P.mp}\nConfidence builder. You've done this before. Do it smoother.`),
+  ]);
+  
+  // W18
+  weeks.push([
+    d("rest","REST DAY","Rest after long run.","Full rest."),
+    d("run","RUN: Easy 8km",`Easy 8km.`,`Run: 8km @ ${P.easy}`),
+    d("run","RUN: Tempo 12km (5km tempo)",`12km with 5km @ ${P.tempo}. Last big tempo.`,`Warm-up: 3km\n5km @ ${P.tempo}\nCool-down: 4km\nLast big tempo. Savour it.`),
+    d("run","RUN: Easy 7km",`Easy 7km.`,`Run: 7km @ ${P.easy}`),
+    d("rest","REST DAY","Rest.","Rest."),
+    d("run","RUN: 6km + Strides",`Easy 6km + 6 strides.`,`Run: 6km + strides.`),
+    d("long_run","LONG RUN: 26km",`26km. Last big one before taper.`,`Run: 26km @ ${P.lr}\nLAST BIG LONG RUN. Hay is in the barn after today. Final race nutrition rehearsal.`),
+  ]);
+  
+  // W19
+  weeks.push([
+    d("gym","GYM: Final Session","Last proper gym session. Light from here.",`Maintenance: Squat 2x6, RDL 2x8, Push-ups 2x12, Plank`),
+    d("run","RUN: INTERVALS — 4x1km",`4x1km @ ${P.int}. Last hard intervals.`,`Warm-up: 2km\n4x1km @ ${P.int}, 500m recovery\nCool-down: 2km\nLAST INTERVAL SESSION. Sharp, fast, controlled.`),
+    d("run","RUN: Easy 7km",`Easy 7km.`,`Run: 7km easy.`),
+    d("run","RUN: MP Dress Rehearsal — 12km",`12km with 5km @ ${P.mp}. Last MP workout.`,`Warm-up: 3km\n5km @ ${P.mp}\nCool-down: 4km\nLast MP session. Should feel smooth, almost easy. Remember this feeling.`),
+    d("rest","REST DAY","Taper begins after Sunday.","Rest."),
+    d("run","RUN: Easy 6km",`Easy 6km.`,`Run: 6km easy.`),
+    d("long_run","LONG RUN: 20km",`20km. Last 20+ km run. Taper begins.`,`Run: 20km @ ${P.lr}\nLast long run. THE WORK IS DONE. Taper madness incoming — it's normal.`),
+  ]);
+  
+  // W20 - Taper
+  weeks.push([
+    d("rest","TAPER: REST","Taper begins. Volume drops. Fitness sharpens.","The work is done. A 2-3 week taper improves performance by 2-3%. That's 4-5 min at your level."),
+    d("run","RUN: 6km + Strides",`Easy 6km + 4 strides.`,`Run: 6km @ ${P.easy}\nStrides: 4x100m\nKeep legs ticking.`),
+    d("gym","GYM: Taper (Light)","Activation only. 20 min max.",`Bodyweight Squats 10, Glute Bridge 8 each, Push-ups 10, Plank 30s, Calf Raises 12. 2 rounds. Done.`),
+    d("run","RUN: 8km with 3km @ MP",`8km with 3km @ ${P.mp}. Stay sharp.`,`Warm-up: 2km → 3km @ ${P.mp} → 3km easy\nShort and sweet. Reminding legs what race pace feels like.`),
+    d("rest","REST DAY","Rest.","Rest, sleep, eat well."),
+    d("run","RUN: Easy 5km",`Easy 5km.`,`Run: 5km easy.`),
+    d("long_run","LONG RUN: 16km",`16km. Last longish run.`,`Run: 16km @ ${P.lr}\nLast long-ish run. 2 weeks to go. Should feel strong and restless.`),
+  ]);
+  
+  // W21 - Taper
+  weeks.push([
+    d("rest","REST DAY","13 days to race.","Rest. Good sleep. Low stress. No major life changes."),
+    d("run","RUN: 5km + Strides",`Easy 5km + 4 strides.`,`Run: 5km + 4x100m strides. Short, sharp, fresh.`),
+    d("gym","GYM: Final (Very Light)","Last ever gym before race. Activation only.",`Bodyweight only. Squats, bridges, push-ups, plank. 2 rounds. 15 min.`),
+    d("run","RUN: 7km with 2km @ MP",`7km with 2km @ ${P.mp}. Last quality.`,`Warm-up: 2km → 2km @ ${P.mp} → 3km easy\nLast quality session. MP should feel EASY. That means you're ready.`),
+    d("rest","REST DAY","9 days to go.","Rest."),
+    d("run","RUN: Easy 5km",`Easy 5km.`,`Run: 5km easy.`),
+    d("long_run","RUN: Easy 10km",`10km. Last double-digit run.`,`Run: 10km @ ${P.lr}\nOne week to go. Plan race logistics: kit, breakfast, transport, gels.`),
+  ]);
+  
+  // W22 - Race Week
+  weeks.push([
+    d("rest","RACE WEEK: REST","6 days to go. Begin race prep.",`LAY OUT ALL GEAR BY FRIDAY:\n• Race bib + pins\n• Shoes (broken in)\n• Socks, shorts, singlet (nothing new)\n• Gels (exact brand you trained with)\n• Watch, sunscreen, body glide\n• Post-race warm clothes`),
+    d("run","RACE WEEK: Shakeout 4km",`Easy 4km + 4 strides. 5 days to go.`,`Run: 4km + 4x100m strides. Coiled spring.`),
+    d("rest","RACE WEEK: REST + Carb Load",`Carb loading begins — 10g/kg carbs.`,`Shift macros to carbs. White rice, pasta, bread, bananas, pancakes.\nReduce fibre. You may gain 1-2kg — that's fuel, not fat.`),
+    d("run","RACE WEEK: Shakeout 3km",`Easy 3km + 2 strides. 3 days to go.`,`Run: 3km + 2x100m strides. Last run. 20 min total.\nContinue carb loading. Stay off feet.`),
+    d("rest","RACE WEEK: Kit Prep",`2 days to go. Collect bib. Pin number to singlet.`,`Collect bib at Running Show (Sydney Showground)\nLay out ALL gear tonight\nCharge watch. Plan transport to North Sydney.\nSet 2 alarms. Saturday sleep matters more than Friday.`),
+    d("rest","RACE WEEK: Final Prep",`Tomorrow is race day.`,`Complete rest. 10 min walk if restless.\nDinner by 6pm — familiar meal (pasta + chicken).\nBed by 9pm.\n\nRace morning: Wake 3hrs before. Tested breakfast. Arrive 60-75min early.\nWarm-up: 10min jog + 4x100m strides 20min before start.`),
+    d("race","RACE DAY — TCS SYDNEY MARATHON",`THIS IS IT. Sub-3:00. You've earned this.`,`TARGET: 2:58-2:59\n\nKM 1-5: 4:18-4:20/km. DON'T race the bridge.\nKM 5-15: 4:15/km. Find rhythm.\nKM 15-25: 4:15/km. Stay focused.\nKM 25-30: 4:15/km. It gets hard. Expected.\nKM 30-35: Dig in. You trained for this.\nKM 35-42.2: EVERYTHING. Opera House awaits.\n\nGels: 35min / 65min / 95min / 120min / 145min\n\nSplits: 10km 42:30 | Half 1:29:30 | 30km 2:07:30 | Finish 2:58:xx\n\n"I've done the work. One kilometre at a time."\n\nGO GET IT. 🏅`),
+  ]);
+  
+  return weeks;
+}
+
+// ============================================================================
+// MEAL PLANS
+// ============================================================================
+const MEALS = {
+  easy: {
+    label:"EASY / GYM DAY", cals:"2,400-2,600", carbs:"400g", protein:"145g", fat:"70g",
+    meals:[
+      {t:"6:30 AM — Pre-Training",n:"Quick Fuel",i:["1 large banana","1 slice sourdough + honey","Long black coffee"]},
+      {t:"8:30 AM — Breakfast",n:"Power Oats",i:["80g rolled oats","1 scoop whey protein","1 tbsp peanut butter","Blueberries + honey drizzle"]},
+      {t:"12:30 PM — Lunch",n:"Chicken Rice Bowl",i:["200g grilled chicken breast","1 cup jasmine rice","150g roasted sweet potato","Spinach + rocket + ½ avocado","Lemon, salt, pepper"]},
+      {t:"3:30 PM — Snack",n:"Afternoon Fuel",i:["200g Greek yoghurt + granola","1 apple or mandarin"]},
+      {t:"7:00 PM — Dinner",n:"Salmon & Veg",i:["200g Atlantic salmon","1 cup basmati rice","Steamed broccoli + asparagus","Olive oil + lemon","Side salad"]},
+      {t:"9:00 PM — Before Bed",n:"Recovery",i:["Casein shake or Greek yoghurt","Small handful of almonds","Magnesium 400mg"]},
+    ]
+  },
+  hard: {
+    label:"HARD SESSION DAY", cals:"2,800-3,200", carbs:"560g", protein:"145g", fat:"65g",
+    meals:[
+      {t:"5:30 AM — Pre-Run (90 min before)",n:"Race-Tested Pre-Run",i:["80g oats + banana + 1 tbsp honey","Long black coffee","500ml water + electrolyte tab"]},
+      {t:"During Session (if >60 min)",n:"In-Session Fuel",i:["1 gel every 30-40 min (SiS/Maurten/GU)","Water every 15-20 min","Practice exact race-day fuelling"]},
+      {t:"Immediately Post-Session",n:"Recovery Window",i:["Whey protein shake + banana","500ml water + electrolytes"]},
+      {t:"9:00 AM — Breakfast",n:"Big Rebuild",i:["3 scrambled eggs on 2x sourdough","½ avocado","100g smoked salmon or baked beans","Grilled tomato","Fresh OJ"]},
+      {t:"12:30 PM — Lunch",n:"Carb Reload Bowl",i:["200g lean beef mince or chicken","1.5 cups rice or pasta","Black beans or kidney beans","Roasted capsicum + zucchini","Greek yoghurt or salsa"]},
+      {t:"3:30 PM — Snack",n:"Top-Up",i:["2 rice cakes + PB + banana slices","Or: Protein bar + fruit"]},
+      {t:"7:00 PM — Dinner",n:"Pasta Night",i:["150g pasta (dry weight)","Bolognese with 150g lean mince","Parmesan","Large side salad + olive oil","Crusty bread roll"]},
+      {t:"9:00 PM — Before Bed",n:"Recovery Stack",i:["Tart cherry juice","Casein or Greek yoghurt","Magnesium 400mg"]},
+    ]
+  },
+  rest: {
+    label:"REST DAY", cals:"2,200-2,400", carbs:"320g", protein:"160g", fat:"80g",
+    meals:[
+      {t:"8:00 AM — Breakfast",n:"Anti-Inflammatory",i:["3-egg omelette: spinach, mushroom, feta","1 slice sourdough","½ avocado","Green tea or long black"]},
+      {t:"10:30 AM — Snack",n:"Recovery Smoothie",i:["Greek yoghurt + frozen berries + honey + spinach"]},
+      {t:"1:00 PM — Lunch",n:"Tuna Salad Bowl",i:["200g tinned tuna (olive oil)","Mixed greens, cucumber, tomato, red onion","1 cup quinoa or brown rice","Olive oil + lemon dressing","Handful of walnuts"]},
+      {t:"4:00 PM — Snack",n:"Afternoon",i:["Apple + almond butter","Or: Mixed nuts + 2 squares dark choc"]},
+      {t:"7:00 PM — Dinner",n:"Slow-Cooked Recovery",i:["200g slow-cooked lamb or beef","Roasted root veg (sweet potato, carrot, pumpkin)","Steamed greens","Turmeric + black pepper on veg"]},
+      {t:"9:00 PM — Before Bed",n:"Sleep Stack",i:["Tart cherry juice","Magnesium 400mg","Chamomile tea (optional)"]},
+    ]
+  },
+  long: {
+    label:"LONG RUN DAY (Sunday)", cals:"3,000-3,400", carbs:"640g", protein:"145g", fat:"60g",
+    meals:[
+      {t:"5:00 AM — Pre-Run (2 hrs before)",n:"Race Morning Rehearsal",i:["100g oats + banana + 2 tbsp honey","1 slice white toast + jam","Long black coffee","500ml water + electrolyte tab","THIS is your race morning meal — same every Sunday"]},
+      {t:"During Run",n:"Fuelling Protocol",i:["Gel #1 at 45 min","Gel every 30-40 min after","Water at every opportunity","Use SAME gels you'll race with"]},
+      {t:"Immediately Post-Run",n:"Recovery ASAP",i:["Protein shake + banana (within 15 min)","750ml water + electrolytes"]},
+      {t:"10:00 AM — Big Breakfast",n:"Rebuild Feast",i:["3 eggs any style","2x thick sourdough or bagel","Baked beans","Grilled tomato + mushrooms","Avocado + fresh juice"]},
+      {t:"1:30 PM — Lunch",n:"Carb Replenishment",i:["Large chicken burrito bowl or poke bowl","Extra rice","Or: Big bowl of pasta + protein"]},
+      {t:"4:00 PM — Snack",n:"Glycogen Top-Up",i:["2 rice cakes + PB + honey","Banana","500ml water"]},
+      {t:"7:00 PM — Dinner",n:"Sunday Recovery",i:["200g steak or chicken thigh","Large baked potato + butter","Roasted vegetables","Extra rice or bread","Highest carb day — eat up"]},
+      {t:"9:00 PM — Before Bed",n:"Final Recovery",i:["Greek yoghurt + berries","Magnesium + tart cherry juice","Foam roll 15 min"]},
+    ]
+  },
+};
+
+// ============================================================================
+// NAVIGATION
+// ============================================================================
+function switchPage(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  document.querySelector(`.nav-btn[data-page="${page}"]`).classList.add('active');
+}
+
+// ============================================================================
+// TODAY
+// ============================================================================
+function renderToday() {
+  const now = new Date();
+  const diffDays = Math.floor((now - START) / 86400000);
+  const weekIdx = Math.floor(diffDays / 7);
+  const dayIdx = diffDays % 7;
+  
+  document.getElementById('weekNum').textContent = 'W' + Math.min(22, weekIdx + 1);
+  document.getElementById('daysLeft').textContent = Math.max(0, Math.ceil((RACE - now) / 86400000));
+  
+  const container = document.getElementById('todaySession');
+  
+  if (weekIdx < 0 || weekIdx >= PLAN.length) {
+    container.innerHTML = '<div class="empty"><div class="empty-icon">🏃</div>Training starts 30 March 2026</div>';
+    return;
+  }
+  
+  const day = PLAN[weekIdx][dayIdx];
+  if (!day) return;
+  
+  const phases = ['BASE BUILDING','BASE BUILDING','BASE BUILDING','BASE BUILDING','AEROBIC DEV','AEROBIC DEV','AEROBIC DEV','AEROBIC DEV','STRENGTH ENDURANCE','STRENGTH ENDURANCE','STRENGTH ENDURANCE','STRENGTH ENDURANCE','MARATHON SPECIFIC','MARATHON SPECIFIC','MARATHON SPECIFIC','MARATHON SPECIFIC','PEAK','PEAK','PEAK','TAPER','TAPER','RACE WEEK'];
+  const phase = phases[weekIdx] || '';
+  const dayNames = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  
+  const badgeClass = day.type === 'rest' ? 'badge-rest' : day.type === 'race' ? 'badge-race' : day.type.includes('gym') ? 'badge-gym' : 'badge-run';
+  
+  container.innerHTML = `
+    <div style="font-family:'JetBrains Mono',monospace; font-size:10px; color:var(--text-faint); letter-spacing:1.5px; margin-bottom:8px;">
+      WEEK ${weekIdx+1}/22 · ${dayNames[dayIdx]} · ${phase} · DAY ${diffDays+1}/154
+    </div>
+    <div class="session-hero">
+      <div class="session-type-badge ${badgeClass}">${day.type.replace('_',' ').toUpperCase()}</div>
+      <div class="session-title">${day.title}</div>
+      <div class="session-summary">${day.summary}</div>
+      <div id="sessionDetails" style="display:none" class="session-details">${day.details}</div>
+      <button class="expand-btn" onclick="toggleDetails()">
+        <span id="expandText">Show full session details ▾</span>
+      </button>
+    </div>
+    
+    <div class="card">
+      <div class="card-title">TODAY'S NUTRITION</div>
+      <div style="font-size:13px; color:var(--text-dim); line-height:1.6;">
+        ${day.type === 'rest' ? 'REST DAY — Higher protein (2g/kg), anti-inflammatory foods, moderate carbs. See Meals tab for full plan.' :
+          day.type === 'long_run' || day.type === 'race' ? 'LONG RUN DAY — Highest carb day (8g/kg). Pre-run oats 2hrs before. Gels during. Big recovery meals after. See Meals tab.' :
+          day.type.includes('gym') ? 'EASY/GYM DAY — Balanced macros. Pre-gym banana + toast. Post-gym protein. See Meals tab for full plan.' :
+          'See Meals tab for your full day plan. Match the day type to your session intensity.'}
+      </div>
+      <button class="expand-btn" onclick="switchPage('meals')" style="margin-top:4px">
+        View full meal plan →
+      </button>
+    </div>
+  `;
+}
+
+function toggleDetails() {
+  const el = document.getElementById('sessionDetails');
+  const txt = document.getElementById('expandText');
+  if (el.style.display === 'none') {
+    el.style.display = 'block';
+    txt.textContent = 'Hide details ▴';
+  } else {
+    el.style.display = 'none';
+    txt.textContent = 'Show full session details ▾';
+  }
+}
+
+// ============================================================================
+// LOG
+// ============================================================================
+function setFeeling(val) {
+  currentFeeling = val;
+  document.querySelectorAll('#feelingPills .pill').forEach(p => {
+    p.className = 'pill' + (p.dataset.val === val ? (val==='great'||val==='good'?' active-green':val==='flat'?' active-yellow':' active-red') : '');
+  });
+}
+
+function setSoreness(val) {
+  currentSoreness = val;
+  document.querySelectorAll('#sorenessPills .pill').forEach(p => {
+    p.className = 'pill' + (p.dataset.val === val ? (val==='none'||val==='mild'?' active-green':val==='moderate'?' active-yellow':' active-red') : '');
+  });
+}
+
+document.getElementById('logRpe').addEventListener('input', function() {
+  document.getElementById('rpeDisplay').textContent = this.value;
+});
+
+const COACH_SYSTEM = `You are Coach — a world-class marathon training coach helping Tyler train for a sub-3:00 marathon at the TCS Sydney Marathon on 30 August 2026. He's based in Australia, naturally athletic, previous ~4:00 marathon, rebuilding from zero. 22-week periodised plan started 30 March 2026.
+
+Target: 4:15/km. Paces: Easy 5:30-6:00, Long 5:15-5:30, MP 4:15, Tempo 4:00-4:10, Intervals 3:45-3:55.
+
+Phases: W1-4 Base (18-30km/wk), W5-8 Aerobic (40-55km), W9-12 Strength Endurance (55-65km), W13-16 Marathon Specific (65-80km), W17-19 Peak (65-75km), W20-22 Taper + Race.
+
+Give: 1) Direct session feedback 2) Adaptation advice if needed 3) Tomorrow preview 4) Brief motivation. Be direct, specific, no fluff. Australian English. Concise for mobile. If pain/injury reported — take it seriously, modify plan. Never push through potential injury.`;
+
+function getApiKey() { return localStorage.getItem('sub3_gemini_key') || ''; }
+function setApiKey(key) { localStorage.setItem('sub3_gemini_key', key); }
+
+// Convert chat history to Gemini format
+function toGeminiMessages(msgs) {
+  return msgs.map(m => ({
+    role: m.role === 'assistant' ? 'model' : 'user',
+    parts: [{ text: m.content }]
+  }));
+}
+
+async function callGemini(messages) {
+  const apiKey = getApiKey();
+  if (!apiKey) {
+    return 'No API key set. Go to Settings tab and add your Gemini API key.';
+  }
+  
+  const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      system_instruction: { parts: [{ text: COACH_SYSTEM }] },
+      contents: toGeminiMessages(messages),
+      generationConfig: { maxOutputTokens: 1000 },
+    })
+  });
+  
+  if (!resp.ok) {
+    const err = await resp.json().catch(() => ({}));
+    if (resp.status === 400 || resp.status === 403) return 'Invalid API key. Check Settings.';
+    return `API error (${resp.status}). Try again.`;
+  }
+  
+  const data = await resp.json();
+  return data.candidates?.[0]?.content?.parts?.[0]?.text || 'No response from coach. Try again.';
+}
+
+async function submitSession() {
+  const btn = document.getElementById('submitBtn');
+  btn.disabled = true;
+  btn.textContent = 'ANALYSING...';
+  
+  const entry = {
+    date: new Date().toISOString(),
+    week: document.getElementById('logWeek').value || currentWeekNum(),
+    day: document.getElementById('logDay').value,
+    sessionType: document.getElementById('logType').value,
+    distance: document.getElementById('logDist').value,
+    duration: document.getElementById('logDur').value,
+    avgPace: document.getElementById('logPace').value,
+    effort: document.getElementById('logRpe').value,
+    feeling: currentFeeling,
+    soreness: currentSoreness,
+    notes: document.getElementById('logNotes').value,
+  };
+  
+  // Save
+  trainingHistory.push(entry);
+  localStorage.setItem('sub3_history', JSON.stringify(trainingHistory));
+  
+  // Build context
+  const recent = trainingHistory.slice(-7);
+  const historyCtx = recent.length > 1 ? '\n\nRecent sessions:\n' + recent.slice(0,-1).map(h => 
+    `- W${h.week} ${h.day}: ${h.sessionType}, ${h.distance}km, ${h.duration}, pace ${h.avgPace}, RPE ${h.effort}/10, ${h.feeling}, soreness: ${h.soreness}${h.notes ? ' — ' + h.notes : ''}`
+  ).join('\n') : '';
+  
+  const userMsg = `SESSION LOG:
+Week ${entry.week}, ${entry.day}
+Type: ${entry.sessionType.replace(/_/g,' ')}
+Distance: ${entry.distance}km | Duration: ${entry.duration} | Pace: ${entry.avgPace}/km
+RPE: ${entry.effort}/10 | Feeling: ${entry.feeling} | Soreness: ${entry.soreness}
+Notes: ${entry.notes || 'None'}${historyCtx}`;
+
+  chatMessages = [{role:'user', content: userMsg}];
+  
+  try {
+    const text = await callGemini(chatMessages);
+    chatMessages.push({role:'assistant', content: text});
+  } catch(e) {
+    chatMessages.push({role:'assistant', content: 'Session logged ✓ Coach feedback unavailable (offline). Your data is saved.'});
+  }
+  
+  renderChat();
+  document.getElementById('coachCard').style.display = 'block';
+  
+  // Reset form
+  document.getElementById('logDist').value = '';
+  document.getElementById('logDur').value = '';
+  document.getElementById('logPace').value = '';
+  document.getElementById('logNotes').value = '';
+  document.getElementById('logRpe').value = '5';
+  document.getElementById('rpeDisplay').textContent = '5';
+  setFeeling('good');
+  setSoreness('none');
+  
+  btn.disabled = false;
+  btn.textContent = 'LOG SESSION → GET FEEDBACK';
+}
+
+async function sendFollowUp() {
+  const input = document.getElementById('followUpInput');
+  const text = input.value.trim();
+  if (!text) return;
+  
+  chatMessages.push({role:'user', content: text});
+  input.value = '';
+  renderChat();
+  
+  try {
+    const reply = await callGemini(chatMessages);
+    chatMessages.push({role:'assistant', content: reply});
+  } catch(e) {
+    chatMessages.push({role:'assistant', content: 'Connection error. Try again.'});
+  }
+  renderChat();
+}
+
+function renderChat() {
+  const area = document.getElementById('chatArea');
+  area.innerHTML = chatMessages.map(m => `
+    <div class="chat-msg ${m.role === 'assistant' ? 'chat-coach' : 'chat-user'}">
+      <div class="chat-label" style="color:${m.role==='assistant'?'var(--green)':'var(--blue)'}">${m.role==='assistant'?'COACH':'YOU'}</div>
+      ${m.content}
+    </div>
+  `).join('');
+  area.scrollTop = area.scrollHeight;
+}
+
+function currentWeekNum() {
+  const diff = Math.floor((new Date() - START) / (7*86400000)) + 1;
+  return Math.max(1, Math.min(22, diff));
+}
+
+// ============================================================================
+// MEALS
+// ============================================================================
+let currentMealPlan = 'easy';
+
+function renderMeals() {
+  const tabs = document.getElementById('mealTabs');
+  tabs.innerHTML = Object.entries(MEALS).map(([key, plan]) => 
+    `<button class="meal-tab ${key===currentMealPlan?'active':''}" onclick="setMealPlan('${key}')">${key==='easy'?'EASY/GYM':key==='hard'?'HARD':key==='rest'?'REST':'LONG RUN'}</button>`
+  ).join('');
+  
+  const plan = MEALS[currentMealPlan];
+  const content = document.getElementById('mealContent');
+  
+  content.innerHTML = `
+    <div class="card" style="margin-bottom:10px">
+      <div style="font-size:14px;font-weight:600;margin-bottom:10px">${plan.label}</div>
+      <div class="macro-row">
+        <div class="macro-box"><div class="macro-val">${plan.cals}</div><div class="macro-label">CALS</div></div>
+        <div class="macro-box"><div class="macro-val">${plan.carbs}</div><div class="macro-label">CARBS</div></div>
+        <div class="macro-box"><div class="macro-val">${plan.protein}</div><div class="macro-label">PROTEIN</div></div>
+        <div class="macro-box"><div class="macro-val">${plan.fat}</div><div class="macro-label">FAT</div></div>
+      </div>
+    </div>
+    ${plan.meals.map(m => `
+      <div class="meal-card">
+        <div class="meal-time">${m.t}</div>
+        <div class="meal-name">${m.n}</div>
+        ${m.i.map(item => `<div class="meal-item">${item}</div>`).join('')}
+      </div>
+    `).join('')}
+  `;
+}
+
+function setMealPlan(key) {
+  currentMealPlan = key;
+  renderMeals();
+}
+
+// ============================================================================
+// HISTORY
+// ============================================================================
+function renderHistory() {
+  const container = document.getElementById('historyContent');
+  
+  if (trainingHistory.length === 0) {
+    container.innerHTML = '<div class="empty"><div class="empty-icon">🏃</div><div>No sessions logged yet.<br>Get after it.</div></div>';
+    return;
+  }
+  
+  const totalKm = trainingHistory.reduce((s,h) => s + (parseFloat(h.distance)||0), 0);
+  
+  container.innerHTML = `
+    <div class="total-bar">
+      <span style="color:var(--text-dim)">${trainingHistory.length} SESSION${trainingHistory.length!==1?'S':''}</span>
+      <span style="color:var(--green)">${totalKm.toFixed(1)} km total</span>
+    </div>
+    ${[...trainingHistory].reverse().map(h => {
+      const colors = {great:'var(--green)',good:'#88cc00',flat:'var(--orange)',tired:'var(--red)',terrible:'var(--red)'};
+      return `
+        <div class="history-entry" style="border-left:3px solid ${colors[h.feeling]||'var(--border)'}">
+          <div class="history-top">
+            <div class="history-type">W${h.week} ${h.day} — ${h.sessionType.replace(/_/g,' ').toUpperCase()}</div>
+            <div class="history-date">${new Date(h.date).toLocaleDateString('en-AU')}</div>
+          </div>
+          <div class="history-stats">${h.distance}km · ${h.duration} · ${h.avgPace}/km · RPE ${h.effort} · ${h.feeling}${h.soreness!=='none'?' · Soreness: '+h.soreness:''}</div>
+          ${h.notes?`<div class="history-notes">${h.notes}</div>`:''}
+        </div>
+      `;
+    }).join('')}
+    <button onclick="if(confirm('Clear all history?')){trainingHistory=[];localStorage.removeItem('sub3_history');renderHistory();}" 
+            style="margin-top:16px;padding:10px 16px;background:transparent;border:1px solid #333;border-radius:8px;color:var(--text-faint);font-size:11px;cursor:pointer;font-family:inherit;letter-spacing:1px;width:100%">
+      CLEAR HISTORY
+    </button>
+  `;
+}
+
+// ============================================================================
+// SETTINGS
+// ============================================================================
+function renderSettings() {
+  const key = getApiKey();
+  const input = document.getElementById('apiKeyInput');
+  if (input && key) {
+    input.value = key;
+    document.getElementById('keyStatus').innerHTML = '<span style="color:var(--green)">✓ Key saved</span>';
+  }
+}
+
+async function saveApiKey() {
+  const key = document.getElementById('apiKeyInput').value.trim();
+  const status = document.getElementById('keyStatus');
+  
+  if (!key) {
+    status.innerHTML = '<span style="color:var(--red)">Please enter a key</span>';
+    return;
+  }
+  
+  status.innerHTML = '<span style="color:var(--text-dim)">Testing key...</span>';
+  
+  // Test the key with a simple request
+  try {
+    const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${key}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts: [{ text: 'Reply with just: OK' }] }],
+        generationConfig: { maxOutputTokens: 10 },
+      })
+    });
+    
+    if (resp.ok) {
+      setApiKey(key);
+      status.innerHTML = '<span style="color:var(--green)">✓ Key verified and saved! Coach is ready.</span>';
+    } else {
+      status.innerHTML = '<span style="color:var(--red)">✗ Invalid key. Check and try again.</span>';
+    }
+  } catch(e) {
+    // If offline, save anyway
+    setApiKey(key);
+    status.innerHTML = '<span style="color:var(--orange)">Saved (couldn\'t verify — check connection)</span>';
+  }
+}
+
+// ============================================================================
+// INIT
+// ============================================================================
+renderToday();
+renderMeals();
+renderHistory();
+renderSettings();
+
+// Set default week
+document.getElementById('logWeek').value = currentWeekNum();
+</script>
+</body>
+</html>
